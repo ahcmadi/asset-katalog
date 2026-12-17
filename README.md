@@ -1,58 +1,140 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Aplikasi Katalog Peralatan Kantor
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web katalog peralatan kantor berbasis **Laravel** dan **MySQL** dengan lingkungan pengembangan **Docker** (Nginx + PHP-FPM 8.4 + MySQL 8.0 + Node.js/Vite + Tailwind CSS).
 
-## About Laravel
+## Fitur Utama
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Autentikasi & Hak Akses (Role-Based Access Control)**
+  - **Admin**: dapat melihat, menambah, mengubah, dan menghapus data peralatan.
+  - **Viewer**: hanya dapat melihat daftar peralatan. Pembatasan akses ditegakkan di backend melalui middleware (`EnsureUserIsAdmin`) dan `EquipmentPolicy`.
+- **Manajemen Data Peralatan**
+  - Atribut: `kode` (unik, wajib), `nama` (wajib), `kategori` (wajib, disiapkan melalui seeder), dan `status` (`aktif` / `nonaktif`).
+  - Validasi backend menolak kode duplikat saat penambahan maupun pengubahan ke kode milik peralatan lain, namun mengizinkan penyimpanan saat mengubah data tanpa mengganti kode peralatan.
+- **REST API Terautentikasi**
+  - Endpoint `GET /api/equipments` mengembalikan daftar peralatan dalam format JSON dan menolak permintaan tanpa autentikasi dengan status `401 Unauthorized`.
+  - Halaman daftar peralatan mengambil data secara langsung melalui HTTP request (`fetch`) ke endpoint `GET /api/equipments`.
+- **UI/UX Responsif**
+  - Tampilan tabel di desktop dan kartu di perangkat seluler, dilengkapi state memuat (loading skeleton), data kosong, kegagalan memuat data (dengan tombol coba lagi), pesan validasi, feedback hasil proses, serta modal konfirmasi sebelum menghapus.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Prasyarat
 
-## Learning Laravel
+- [Docker](https://www.docker.com/) & Docker Compose (`docker compose`)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Cara Instalasi dan Menjalankan Aplikasi
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+1. **Salin file environment**
+   ```bash
+   cp .env.example .env
+   ```
+   *(Konfigurasi default `.env.example` sudah disesuaikan untuk Docker Compose dengan MySQL service `db`.)*
 
-## Agentic Development
+2. **Build dan jalankan container Docker**
+   ```bash
+   docker compose up -d --build
+   ```
+   Saat pertama kali dijalankan, entrypoint container otomatis memastikan:
+   - dependensi Composer terpasang (`vendor/`),
+   - `APP_KEY` ter-generate jika masih kosong,
+   - aset frontend Vite/Tailwind ter-build (`public/build/`).
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+3. **Akses aplikasi di browser**
+   ```
+   http://localhost:8000
+   ```
+   *(Port host dapat diubah melalui variabel `APP_PORT` pada file `.env` jika port `8000` sudah digunakan.)*
+
+---
+
+## Cara Menyiapkan Database
+
+Jalankan migrasi dan seeder melalui container `app`:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+docker compose exec app php artisan migrate --seed
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Untuk mereset ulang database dan mengisi ulang seluruh data awal:
 
-## Contributing
+```bash
+docker compose exec app php artisan migrate:fresh --seed
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Seeder akan menyiapkan:
+- **2 akun uji** (`admin` dan `viewer`) melalui `UserSeeder`
+- **5 kategori peralatan** melalui `CategorySeeder`
+- **6 contoh data peralatan** melalui `EquipmentSeeder`
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Akun Uji (Admin & Viewer)
 
-## Security Vulnerabilities
+| Peran  | Email                 | Password   | Hak Akses                                      |
+|--------|-----------------------|------------|------------------------------------------------|
+| Admin  | `admin@katalog.test`  | `password` | Melihat, menambah, mengubah, dan menghapus     |
+| Viewer | `viewer@katalog.test` | `password` | Hanya melihat daftar peralatan                 |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## Cara Mencoba REST API
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Endpoint API dilindungi oleh Laravel Sanctum (mendukung cookie session untuk frontend Blade dan Bearer Token untuk klien API).
+
+### 1. Uji akses tanpa autentikasi (harus ditolak `401 Unauthorized`)
+
+```bash
+curl -i http://localhost:8000/api/equipments
+```
+
+### 2. Login API untuk mendapatkan Bearer Token
+
+```bash
+curl -s -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"email":"admin@katalog.test","password":"password"}'
+```
+
+Salin nilai `token` dari respons JSON di atas.
+
+### 3. Ambil daftar peralatan dengan Bearer Token
+
+```bash
+curl -i http://localhost:8000/api/equipments \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer <TOKEN_ANDA>"
+```
+
+### 4. Logout / cabut token (opsional)
+
+```bash
+curl -s -X POST http://localhost:8000/api/logout \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer <TOKEN_ANDA>"
+```
+
+---
+
+## Perintah Menjalankan Tes Otomatis
+
+Jalankan seluruh test suite PHPUnit di dalam container `app`:
+
+```bash
+docker compose exec app php artisan test
+```
+
+Untuk memeriksa formatting kode dengan Laravel Pint:
+
+```bash
+docker compose exec app ./vendor/bin/pint --test
+```
+
+Tes otomatis mencakup skenario:
+- Viewer tidak dapat menambah, mengubah, atau menghapus data melalui backend (`403 Forbidden`).
+- Penambahan peralatan dengan kode duplikat ditolak validasi backend.
+- Pengubahan data peralatan tanpa mengganti kode berhasil disimpan.
+- Pengubahan data ke kode milik peralatan lain ditolak.
+- Permintaan API tanpa autentikasi ditolak dengan HTTP `401`, sedangkan pengguna terautentikasi mendapatkan daftar JSON peralatan.
