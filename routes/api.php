@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\EquipmentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -18,4 +19,6 @@ Route::middleware('auth:sanctum')->group(function () {
             ],
         ]);
     })->name('api.user');
+
+    Route::get('/equipments', [EquipmentController::class, 'index'])->name('api.equipments.index');
 });
