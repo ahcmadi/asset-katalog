@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Database\Factories\EquipmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,6 +15,7 @@ class Equipment extends Model
     use HasFactory;
 
     public const STATUS_ACTIVE = 'aktif';
+
     public const STATUS_INACTIVE = 'nonaktif';
 
     public const STATUSES = [
